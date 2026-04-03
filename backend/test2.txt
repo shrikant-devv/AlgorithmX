@@ -1,0 +1,7 @@
+ERR: {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. ","status":"RESOURCE_EXHAUSTED"}}
+STATUS: 429
+STACK: ApiError: {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. ","status":"RESOURCE_EXHAUSTED"}}
+    at throwErrorIfNotOK (C:\Users\SHAHAJI KOKANE\OneDrive\Desktop\SkillBridge AI\backend\node_modules\@google\genai\dist\node\index.cjs:13363:30)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async C:\Users\SHAHAJI KOKANE\OneDrive\Desktop\SkillBridge AI\backend\node_modules\@google\genai\dist\node\index.cjs:13066:13
+    at async Models.generateContent (C:\Users\SHAHAJI KOKANE\OneDrive\Desktop\SkillBridge AI\backend\node_modules\@google\genai\dist\node\index.cjs:14467:24)

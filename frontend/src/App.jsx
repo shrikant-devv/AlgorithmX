@@ -8,6 +8,7 @@ import Coach from './pages/Coach'
 import Dashboard from './pages/Dashboard'
 import Earn from './pages/Earn'
 import Login from './pages/Login'
+import Pricing from './pages/Pricing'
 
 import { LangProvider } from './services/lang'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -20,6 +21,7 @@ const navItems = [
   { path: '/coach',    label: { en: 'Coach',     hi: 'कोच',       mr: 'प्रशिक्षक'} },
   { path: '/earn',     label: { en: 'Earn',      hi: 'कमाएं',     mr: 'कमवा'    } },
   { path: '/dashboard',label: { en: 'Dashboard', hi: 'डैशबोर्ड',  mr: 'डॅशबोर्ड' } },
+  { path: '/pricing',  label: { en: 'Pricing',   hi: 'मूल्य',      mr: 'किंमत'    } },
 ]
 
 // Protected route wrapper
@@ -153,6 +155,7 @@ function AppRoutes({ lang }) {
       <Route path="/login" element={<Login lang={lang} />} />
       {/* Public landing */}
       <Route path="/" element={<Landing lang={lang} />} />
+      <Route path="/pricing" element={<Pricing lang={lang} />} />
       {/* Protected routes */}
       <Route path="/career"    element={<ProtectedRoute><Career lang={lang} /></ProtectedRoute>} />
       <Route path="/roadmap"   element={<ProtectedRoute><Roadmap lang={lang} /></ProtectedRoute>} />

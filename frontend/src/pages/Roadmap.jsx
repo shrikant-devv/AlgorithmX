@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { api } from '../services/lang'
+import { recordActivity } from '../services/skillTracker'
+import { checkUsage, recordUsage } from '../services/usageLimit'
+import UpgradeModal from '../components/UpgradeModal'
 
 const levelColors = [
   { dot: '#6c63ff', line: 'rgba(108,99,255,0.3)', bg: 'rgba(108,99,255,0.1)' },
@@ -8,22 +11,144 @@ const levelColors = [
   { dot: '#ff6b6b', line: 'rgba(255,107,107,0.3)', bg: 'rgba(255,107,107,0.1)' },
 ]
 
+// ── Resource URL resolver ─────────────────────────────────────────────────────
+const RESOURCE_URLS = {
+  'W3Schools':              'https://www.w3schools.com',
+  'MDN Web Docs':           'https://developer.mozilla.org',
+  'Codecademy':             'https://www.codecademy.com',
+  'freeCodeCamp':           'https://www.freecodecamp.org',
+  'Khan Academy':           'https://www.khanacademy.org',
+  'Coursera':               'https://www.coursera.org',
+  'edX':                    'https://www.edx.org',
+  'Udemy':                  'https://www.udemy.com',
+  'LeetCode':               'https://www.leetcode.com',
+  'HackerRank':             'https://www.hackerrank.com',
+  'GeeksforGeeks':          'https://www.geeksforgeeks.org',
+  'CSS-Tricks':             'https://css-tricks.com',
+  'JavaScript.info':        'https://javascript.info',
+  'React Docs':             'https://react.dev',
+  'Python.org':             'https://www.python.org',
+  'Kaggle':                 'https://www.kaggle.com',
+  'TensorFlow':             'https://www.tensorflow.org',
+  'Figma':                  'https://www.figma.com',
+  'Behance':                'https://www.behance.net',
+  'Dribbble':               'https://dribbble.com',
+  'GitHub':                 'https://github.com',
+  'Stack Overflow':         'https://stackoverflow.com',
+  'npm':                    'https://www.npmjs.com',
+  'Node.js':                'https://nodejs.org',
+  'MongoDB':                'https://www.mongodb.com',
+  'PostgreSQL':             'https://www.postgresql.org',
+  'Docker':                 'https://www.docker.com',
+  'AWS':                    'https://aws.amazon.com',
+  'Google Cloud':           'https://cloud.google.com',
+  'Firebase':               'https://firebase.google.com',
+}
+
+function resolveUrl(resource) {
+  // Direct match
+  if (RESOURCE_URLS[resource]) return RESOURCE_URLS[resource]
+  // Partial match
+  const key = Object.keys(RESOURCE_URLS).find(k => resource.toLowerCase().includes(k.toLowerCase()))
+  return key ? RESOURCE_URLS[key] : `https://www.google.com/search?q=${encodeURIComponent(resource)}`
+}
+
+// ── YouTube channel recommender ───────────────────────────────────────────────
+const YOUTUBE_CHANNELS = [
+  { keywords: ['web', 'html', 'css', 'javascript', 'frontend', 'react', 'node', 'full stack'],
+    channels: [
+      { name: 'Traversy Media', url: 'https://www.youtube.com/@TraversyMedia', icon: '🎥' },
+      { name: 'Web Dev Simplified', url: 'https://www.youtube.com/@WebDevSimplified', icon: '🎥' },
+      { name: 'Fireship', url: 'https://www.youtube.com/@Fireship', icon: '⚡' },
+    ]
+  },
+  { keywords: ['python', 'django', 'flask'],
+    channels: [
+      { name: 'Corey Schafer', url: 'https://www.youtube.com/@coreyms', icon: '🐍' },
+      { name: 'Tech With Tim', url: 'https://www.youtube.com/@TechWithTim', icon: '🎥' },
+      { name: 'sentdex', url: 'https://www.youtube.com/@sentdex', icon: '🐍' },
+    ]
+  },
+  { keywords: ['data', 'analysis', 'excel', 'sql', 'tableau', 'power bi'],
+    channels: [
+      { name: 'Alex The Analyst', url: 'https://www.youtube.com/@AlexTheAnalyst', icon: '📊' },
+      { name: 'Luke Barousse', url: 'https://www.youtube.com/@LukeBarousse', icon: '📊' },
+      { name: 'StatQuest', url: 'https://www.youtube.com/@statquest', icon: '📈' },
+    ]
+  },
+  { keywords: ['machine learning', 'ai', 'deep learning', 'neural', 'tensorflow', 'pytorch'],
+    channels: [
+      { name: '3Blue1Brown', url: 'https://www.youtube.com/@3blue1brown', icon: '🧠' },
+      { name: 'Andrej Karpathy', url: 'https://www.youtube.com/@AndrejKarpathy', icon: '🤖' },
+      { name: 'Two Minute Papers', url: 'https://www.youtube.com/@TwoMinutePapers', icon: '📄' },
+    ]
+  },
+  { keywords: ['ui', 'ux', 'design', 'figma', 'graphic'],
+    channels: [
+      { name: 'DesignCourse', url: 'https://www.youtube.com/@DesignCourse', icon: '🎨' },
+      { name: 'AJ & Smart', url: 'https://www.youtube.com/@AJSmart', icon: '💡' },
+      { name: 'Flux Academy', url: 'https://www.youtube.com/@FluxAcademy', icon: '🎨' },
+    ]
+  },
+  { keywords: ['marketing', 'seo', 'social media', 'digital', 'business'],
+    channels: [
+      { name: 'Neil Patel', url: 'https://www.youtube.com/@neilpatel', icon: '📣' },
+      { name: 'GaryVee', url: 'https://www.youtube.com/@garyvee', icon: '🚀' },
+      { name: 'HubSpot', url: 'https://www.youtube.com/@HubSpot', icon: '📈' },
+    ]
+  },
+  { keywords: ['nursing', 'health', 'medical', 'anatomy', 'biology'],
+    channels: [
+      { name: 'Ninja Nerd', url: 'https://www.youtube.com/@NinjaNerd', icon: '🏥' },
+      { name: 'RegisteredNurseRN', url: 'https://www.youtube.com/@RegisteredNurseRN', icon: '💊' },
+      { name: 'Osmosis', url: 'https://www.youtube.com/@osmosis', icon: '🔬' },
+    ]
+  },
+  { keywords: ['finance', 'accounting', 'investment', 'stock', 'trading'],
+    channels: [
+      { name: 'Andrei Jikh', url: 'https://www.youtube.com/@AndreiJikh', icon: '💰' },
+      { name: 'Graham Stephan', url: 'https://www.youtube.com/@GrahamStephan', icon: '📈' },
+      { name: 'CA Rachana Ranade', url: 'https://www.youtube.com/@CARachanaRanade', icon: '🇮🇳' },
+    ]
+  },
+]
+
+function getYouTubeChannels(phaseText) {
+  const lower = phaseText.toLowerCase()
+  for (const group of YOUTUBE_CHANNELS) {
+    if (group.keywords.some(kw => lower.includes(kw))) return group.channels
+  }
+  // Generic fallback
+  return [
+    { name: 'freeCodeCamp', url: 'https://www.youtube.com/@freecodecamp', icon: '🎓' },
+    { name: 'Simplilearn', url: 'https://www.youtube.com/@SimplilearnOfficial', icon: '📚' },
+  ]
+}
+
 export default function Roadmap({ lang }) {
   const [goal, setGoal] = useState('')
   const [loading, setLoading] = useState(false)
   const [roadmap, setRoadmap] = useState(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState({})
+  const [showUpgrade, setShowUpgrade] = useState(false)
+  const [usageInfo, setUsageInfo] = useState(null)
 
   const suggestions = ['Web Developer', 'Data Analyst', 'UI/UX Designer', 'Python Developer', 'Digital Marketer', 'Machine Learning Engineer']
 
   const handleGenerate = async () => {
     if (!goal.trim()) { setError('Please enter your goal!'); return }
+    const usage = checkUsage('roadmap')
+    if (!usage.allowed) { setUsageInfo(usage); setShowUpgrade(true); return }
     setError(''); setLoading(true); setRoadmap(null); setOpen({})
     try {
+      recordActivity(`Roadmap for: ${goal}`, 30)
       const data = await api.roadmap(goal, lang)
-      if (data.success) { setRoadmap(data.roadmap); setOpen({ 0: true }); await api.updateXP(30, 'Roadmap Generated') }
-      else setError('Something went wrong. Try again.')
+      if (data.success) {
+        setRoadmap(data.roadmap); setOpen({ 0: true })
+        recordUsage('roadmap')
+        await api.updateXP(30, 'Roadmap Generated')
+      } else setError('Something went wrong. Try again.')
     } catch { setError('Cannot connect to server. Make sure backend is running.') }
     finally { setLoading(false) }
   }
@@ -32,6 +157,7 @@ export default function Roadmap({ lang }) {
 
   return (
     <div className="section" id="roadmap-page">
+      {showUpgrade && <UpgradeModal feature="roadmap" usage={usageInfo} onClose={() => setShowUpgrade(false)} />}
       <div className="container">
         <div className="page-header">
           <span className="badge badge-accent mb-12">AI Roadmap</span>
@@ -120,11 +246,53 @@ export default function Roadmap({ lang }) {
                                 </div>
                               </div>
                               {/* Resources */}
-                              <div>
-                                <div style={{ fontSize:'0.8rem', fontWeight:700, color:'var(--text-2)', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:8 }}>📚 Resources</div>
-                                <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+                              <div style={{ marginBottom: 14 }}>
+                                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>📚 Resources</div>
+                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                                   {phase.resources?.map((r, j) => (
-                                    <span key={j} style={{ padding:'4px 10px', background:'rgba(255,255,255,0.05)', border:'1px solid var(--glass-border)', borderRadius:6, fontSize:'0.78rem', color:'var(--text-2)' }}>🔗 {r}</span>
+                                    <a
+                                      key={j}
+                                      href={resolveUrl(r)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      style={{
+                                        padding: '5px 12px', background: 'rgba(108,99,255,0.1)',
+                                        border: '1px solid rgba(108,99,255,0.25)', borderRadius: 8,
+                                        fontSize: '0.78rem', color: 'var(--primary-light)',
+                                        textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5,
+                                        transition: 'all 0.15s', fontWeight: 600,
+                                      }}
+                                      onMouseOver={e => { e.currentTarget.style.background = 'rgba(108,99,255,0.2)'; e.currentTarget.style.transform = 'translateY(-1px)' }}
+                                      onMouseOut={e => { e.currentTarget.style.background = 'rgba(108,99,255,0.1)'; e.currentTarget.style.transform = 'none' }}>
+                                      🔗 {r}
+                                    </a>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {/* YouTube Channels */}
+                              <div>
+                                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>▶️ Recommended YouTube Channels</div>
+                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                  {getYouTubeChannels(
+                                    `${phase.phase} ${phase.topics?.join(' ')} ${roadmap.title}`
+                                  ).map((ch, j) => (
+                                    <a
+                                      key={j}
+                                      href={ch.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      style={{
+                                        padding: '6px 12px', background: 'rgba(255,0,0,0.08)',
+                                        border: '1px solid rgba(255,0,0,0.2)', borderRadius: 8,
+                                        fontSize: '0.78rem', color: '#dc2626',
+                                        textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5,
+                                        transition: 'all 0.15s', fontWeight: 600,
+                                      }}
+                                      onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,0,0,0.14)'; e.currentTarget.style.transform = 'translateY(-1px)' }}
+                                      onMouseOut={e => { e.currentTarget.style.background = 'rgba(255,0,0,0.08)'; e.currentTarget.style.transform = 'none' }}>
+                                      {ch.icon} {ch.name}
+                                    </a>
                                   ))}
                                 </div>
                               </div>

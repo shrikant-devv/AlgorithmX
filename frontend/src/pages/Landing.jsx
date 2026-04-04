@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import UpgradeModal from '../components/UpgradeModal'
 
 const t = {
   en: {
@@ -63,6 +65,7 @@ const sdgs = [
 export default function Landing({ lang }) {
   const nav = useNavigate()
   const txt = t[lang] || t.en
+  const [showUpgrade, setShowUpgrade] = useState(false)
 
   return (
     <>
@@ -72,7 +75,7 @@ export default function Landing({ lang }) {
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'60px', alignItems:'center' }}>
             <div className="hero-content">
               <div className="hero-badge">
-                <span className="badge badge-primary">{txt.badge}</span>
+                <span className="badge badge-primary"> AI-Powered Career Platform</span>
               </div>
               <h1 className="hero-title">
                 {txt.headline1}<br />
@@ -81,7 +84,11 @@ export default function Landing({ lang }) {
               <p className="hero-subtitle">{txt.sub}</p>
               <div className="hero-cta">
                 <button className="btn btn-primary btn-lg" id="hero-cta-start" onClick={() => nav('/career')}>
-                  {txt.cta1}
+                   {txt.cta1}
+                </button>
+                <button className="btn btn-secondary btn-lg" id="hero-cta-upgrade" onClick={() => nav('/pricing')}
+                  style={{ background: 'linear-gradient(135deg, rgba(108,99,255,0.12), rgba(14,165,233,0.08))', border: '2px solid rgba(108,99,255,0.35)', color: 'var(--primary)' }}>
+                   Upgrade Plans
                 </button>
                 <button className="btn btn-secondary btn-lg" id="hero-cta-demo" onClick={() => nav('/dashboard')}>
                   {txt.cta2}
@@ -99,10 +106,10 @@ export default function Landing({ lang }) {
             <div className="hero-visual">
               <div className="hero-grid">
                 {[
-                  { icon: '🎯', title: 'Career Match', desc: '94% match found!', color: '#6c63ff' },
-                  { icon: '🗺️', title: 'Roadmap Ready', desc: '4 phases · 6 months', color: '#00d4aa' },
-                  { icon: '📚', title: 'Notes → Quiz', desc: '5 questions generated', color: '#ffd93d' },
-                  { icon: '💼', title: 'Resume Score', desc: '72/100 · Improving...', color: '#ff6b6b' },
+                  { icon: '', title: 'Career Match', desc: '94% match found!', color: '#6c63ff' },
+                  { icon: '', title: 'Roadmap Ready', desc: '4 phases · 6 months', color: '#00d4aa' },
+                  { icon: '', title: 'Notes → Quiz', desc: '5 questions generated', color: '#ffd93d' },
+                  { icon: '', title: 'Resume Score', desc: '72/100 · Improving...', color: '#ff6b6b' },
                 ].map((card, i) => (
                   <div key={i} className="hero-card" style={{ borderColor: `${card.color}33` }}>
                     <div className="hero-card-icon">{card.icon}</div>
@@ -158,6 +165,55 @@ export default function Landing({ lang }) {
         </div>
       </section>
 
+      {/* PRICING TEASER */}
+      <section className="section" id="pricing-preview" style={{ background: 'linear-gradient(135deg, rgba(108,99,255,0.04), rgba(14,165,233,0.03))', borderTop: '1px solid var(--glass-border)' }}>
+        <div className="container">
+          <div className="text-center mb-40">
+            <div className="section-label"> Pricing</div>
+            <h2 className="section-title">Start Free. Upgrade When Ready.</h2>
+            <p style={{ color: 'var(--text-2)', maxWidth: 480, margin: '12px auto 0' }}>
+              All features available on the free plan. Upgrade for unlimited AI power and priority access.
+            </p>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 20, maxWidth: 800, margin: '0 auto 36px' }}>
+            {[
+              { name: 'Free', price: '₹0', period: 'Forever', icon: '', color: '#6b7280', highlight: false, note: '8 AI uses/day' },
+              { name: 'Student+', price: '₹499', period: '/month', icon: '🎓', color: '#10b981', highlight: false, note: '30 AI uses/day' },
+              { name: 'Pro', price: '₹999', period: '/3 months', icon: '', color: '#6c63ff', highlight: true, note: 'Unlimited · Best value' },
+            ].map((plan, i) => (
+              <div key={i} onClick={() => nav('/pricing')}
+                style={{
+                  padding: '24px 20px', borderRadius: 18, textAlign: 'center', cursor: 'pointer',
+                  border: `2px solid ${plan.highlight ? plan.color : '#e5e7eb'}`,
+                  background: plan.highlight ? `linear-gradient(135deg, ${plan.color}0a, ${plan.color}04)` : '#fff',
+                  boxShadow: plan.highlight ? `0 8px 32px ${plan.color}20` : '0 2px 8px rgba(0,0,0,0.05)',
+                  transform: plan.highlight ? 'scale(1.04)' : 'scale(1)',
+                  transition: 'all 0.2s',
+                }}
+                onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-4px) scale(1.01)'; e.currentTarget.style.borderColor = plan.color }}
+                onMouseOut={e => { e.currentTarget.style.transform = plan.highlight ? 'scale(1.04)' : 'scale(1)'; if (!plan.highlight) e.currentTarget.style.borderColor = '#e5e7eb' }}>
+                <div style={{ fontSize: '2rem', marginBottom: 8 }}>{plan.icon}</div>
+                <div style={{ fontWeight: 800, color: plan.color, marginBottom: 4 }}>{plan.name}</div>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2, marginBottom: 6 }}>
+                  <span style={{ fontWeight: 900, fontSize: '1.8rem', color: '#111' }}>{plan.price}</span>
+                  <span style={{ fontSize: '0.75rem', color: '#9ca3af' }}>{plan.period}</span>
+                </div>
+                <div style={{ fontSize: '0.78rem', color: '#6b7280', background: `${plan.color}10`, padding: '4px 10px', borderRadius: 8, display: 'inline-block', fontWeight: 600 }}>{plan.note}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <button className="btn btn-primary" id="see-all-plans-btn" onClick={() => nav('/pricing')}
+              style={{ marginRight: 12 }}>
+              💎 See All Plans & Features
+            </button>
+            <button className="btn btn-secondary" id="landing-upgrade-btn" onClick={() => setShowUpgrade(true)}>
+               Quick Upgrade
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* CTA BOTTOM */}
       <section className="section" id="cta-bottom">
         <div className="container text-center">
@@ -166,12 +222,20 @@ export default function Landing({ lang }) {
             <p className="section-sub" style={{ margin:'0 auto 32px' }}>
               Join thousands of students turning skills into careers with SkillBridge AI.
             </p>
-            <button className="btn btn-primary btn-lg" id="bottom-cta" onClick={() => nav('/career')}>
-              Get Started Free
-            </button>
+            <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button className="btn btn-primary btn-lg" id="bottom-cta" onClick={() => nav('/career')}>
+                 Get Started Free
+              </button>
+              <button className="btn btn-secondary btn-lg" id="bottom-upgrade-btn" onClick={() => nav('/pricing')}
+                style={{ border: '2px solid rgba(108,99,255,0.4)', color: 'var(--primary)' }}>
+                 View Upgrade Plans
+              </button>
+            </div>
           </div>
         </div>
       </section>
+
+      {showUpgrade && <UpgradeModal feature={null} usage={null} onClose={() => setShowUpgrade(false)} />}
     </>
   )
 }

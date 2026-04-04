@@ -1,64 +1,114 @@
-// ══════════════════════════════════════════════════════════════════
-//  Skill Tracking Utility
-//  Automatically updates skills based on user searches & activities
-// ══════════════════════════════════════════════════════════════════
+/**
+ * SkillBridge AI — Skill Tracker
+ * Tracks skill progress dynamically based on user activity.
+ * Stored in localStorage so it works without a database.
+ *
+ * Skill categories are deliberately broad and NOT tech-only —
+ * covers nursing, arts, business, teaching, language, etc.
+ */
 
-// Map keywords to skills
-const SKILL_KEYWORDS = {
-  'Web Development': ['web', 'html', 'css', 'javascript', 'js', 'react', 'vue', 'angular', 'node', 'express', 'fullstack', 'frontend', 'backend', 'api', 'rest'],
-  'Python': ['python', 'django', 'flask', 'fastapi', 'pandas', 'numpy', 'scikit', 'jupyter', 'pytest'],
-  'Data Analysis': ['data', 'analytics', 'sql', 'excel', 'power bi', 'tableau', 'visualization', 'dashboard', 'statistics', 'probability'],
-  'UI/UX Design': ['design', 'ui', 'ux', 'figma', 'wireframe', 'prototype', 'adobe', 'photoshop', 'illustrator', 'user experience'],
-  'Machine Learning': ['ml', 'machine learning', 'ai', 'neural', 'tensorflow', 'pytorch', 'deep learning', 'nlp', 'computer vision'],
-  'Java': ['java', 'spring', 'springboot', 'maven', 'gradle', 'jvm'],
-  'DevOps': ['devops', 'docker', 'kubernetes', 'ci/cd', 'jenkins', 'aws', 'azure', 'cloud'],
-  'Mobile Development': ['mobile', 'android', 'ios', 'react native', 'flutter', 'swift', 'kotlin'],
-  'Database': ['database', 'sql', 'mysql', 'postgresql', 'mongodb', 'nosql', 'firebase'],
-  'Security': ['security', 'cybersecurity', 'hacking', 'encryption', 'network'],
+const STORAGE_KEY = 'sb_skills_v2';
+
+// All possible skill categories that map to platform activities
+export const SKILL_CATEGORIES = {
+  // Tech
+  'Web Development':      { icon: '🌐', color: '#3b82f6',  keywords: ['html', 'css', 'react', 'javascript', 'web', 'wordpress', 'frontend', 'website', 'ui', 'landing page'] },
+  'Programming':          { icon: '💻', color: '#8b5cf6',  keywords: ['python', 'java', 'node', 'script', 'code', 'api', 'backend', 'programming', 'automation', 'algorithm'] },
+  'Data & Analytics':     { icon: '📊', color: '#06b6d4',  keywords: ['data', 'excel', 'sheets', 'power bi', 'analytics', 'analysis', 'csv', 'statistics', 'chart', 'database'] },
+  'UI/UX Design':         { icon: '🎨', color: '#ec4899',  keywords: ['design', 'figma', 'canva', 'ux', 'prototype', 'wireframe', 'graphic', 'visual', 'creative', 'illustration'] },
+  // Non-tech
+  'Healthcare & Nursing': { icon: '🏥', color: '#10b981',  keywords: ['nursing', 'medical', 'healthcare', 'patient', 'hospital', 'clinical', 'health', 'medicine', 'pharmacy', 'doctor'] },
+  'Education & Teaching': { icon: '📐', color: '#f59e0b',  keywords: ['teaching', 'tutor', 'education', 'tutoring', 'training', 'school', 'course', 'lecture', 'lesson', 'instructor'] },
+  'Business & Marketing': { icon: '📣', color: '#f97316',  keywords: ['marketing', 'seo', 'email', 'social media', 'business', 'sales', 'campaign', 'brand', 'advertising', 'growth'] },
+  'Language & Writing':   { icon: '✍️', color: '#6366f1',  keywords: ['writing', 'translation', 'content', 'copywriting', 'hindi', 'english', 'marathi', 'subtitles', 'proofread', 'language'] },
+  'Finance & Accounts':   { icon: '💰', color: '#84cc16',  keywords: ['finance', 'accounting', 'tax', 'budget', 'investment', 'banking', 'audit', 'gst', 'tally', 'bookkeeping'] },
+  'Art & Creative':       { icon: '🖌️', color: '#a855f7',  keywords: ['art', 'drawing', 'painting', 'photography', 'video', 'animation', 'editing', 'creative', 'sketch', 'illustration'] },
 };
 
-export function extractSkillsFromText(text) {
+/** Get current skill map from localStorage */
+export function getSkills() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) return JSON.parse(stored);
+  } catch {}
+  return {};
+}
+
+/** Persist skill map */
+function saveSkills(skills) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(skills)); } catch {}
+}
+
+/**
+ * Detect which skill categories a given text belongs to.
+ * Returns { 'Healthcare & Nursing': 15, 'Data & Analytics': 10, ... }
+ */
+export function detectSkillsFromText(text, xpAmount = 10) {
   if (!text) return {};
-
-  const textLower = text.toLowerCase();
-  const detectedSkills = {};
-
-  // Check which skills match the input
-  Object.entries(SKILL_KEYWORDS).forEach(([skill, keywords]) => {
-    const matches = keywords.filter(kw => textLower.includes(kw)).length;
+  const lower = text.toLowerCase();
+  const detected = {};
+  for (const [cat, { keywords }] of Object.entries(SKILL_CATEGORIES)) {
+    const matches = keywords.filter(kw => lower.includes(kw)).length;
     if (matches > 0) {
-      detectedSkills[skill] = matches; // Store match count
+      detected[cat] = Math.min(matches * Math.round(xpAmount / 3), 15);
     }
-  });
-
-  return detectedSkills;
+  }
+  return detected;
 }
 
-export function updateUserSkills(currentSkills, detectedSkills) {
-  const updated = { ...currentSkills };
-  
-  // Increase each detected skill
-  Object.entries(detectedSkills).forEach(([skill, weight]) => {
-    const increase = weight * 2; // Each keyword match increases skill by 2%
-    updated[skill] = Math.min((updated[skill] || 0) + increase, 100); // Cap at 100%
-  });
+/**
+ * Record an activity and update skill progress.
+ * @param {string} activityText - e.g. "Applied for Gig: Patient Health Record Entry"
+ * @param {number} xp - XP earned
+ * @param {Object} explicitSkills - Optional explicit { 'Category': increaseAmount }
+ */
+export function recordActivity(activityText, xp = 10, explicitSkills = {}) {
+  const skills = getSkills();
+  const detected = detectSkillsFromText(activityText, xp);
+  const merged = { ...detected, ...explicitSkills };
 
-  return updated;
+  for (const [cat, inc] of Object.entries(merged)) {
+    if (SKILL_CATEGORIES[cat]) {
+      skills[cat] = Math.min((skills[cat] || 0) + inc, 100);
+    }
+  }
+  saveSkills(skills);
+  return skills;
 }
 
-export function trackActivity(activity, detectedSkills = {}) {
-  // Return formatted activity with detected skills
-  return {
-    action: activity.action,
-    topic: activity.topic || Object.keys(detectedSkills).join(', ') || 'Learning',
-    xp: activity.xp || 20,
-    time: 'Just now',
-    detectedSkills,
-  };
+/**
+ * Get top N skills for display. Returns array of { name, pct, icon, color }.
+ * Falls back to beginner defaults if user has no activity.
+ */
+export function getTopSkills(n = 5) {
+  const skills = getSkills();
+  const entries = Object.entries(skills)
+    .filter(([, v]) => v > 0)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, n);
+
+  if (entries.length === 0) {
+    // Default starter skills — generic enough for any student
+    return [
+      { name: 'Communication',    pct: 20, icon: '💬', color: '#6366f1' },
+      { name: 'Problem Solving',  pct: 15, icon: '🧠', color: '#8b5cf6' },
+      { name: 'Digital Literacy', pct: 10, icon: '🖥️', color: '#3b82f6' },
+    ];
+  }
+
+  return entries.map(([name, pct]) => ({
+    name,
+    pct,
+    icon: SKILL_CATEGORIES[name]?.icon || '⭐',
+    color: SKILL_CATEGORIES[name]?.color || 'var(--primary)',
+  }));
 }
 
-export default {
-  extractSkillsFromText,
-  updateUserSkills,
-  trackActivity,
-};
+/**
+ * Force-set a skill (used for seeding from backend/gig data).
+ */
+export function setSkill(name, pct) {
+  const skills = getSkills();
+  if (SKILL_CATEGORIES[name]) skills[name] = Math.min(pct, 100);
+  saveSkills(skills);
+}

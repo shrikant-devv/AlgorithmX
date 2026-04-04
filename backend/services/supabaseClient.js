@@ -258,6 +258,59 @@ async function saveGigProgress(userId, gigId, status, progress) {
   }
 }
 
+async function getApplications(userId) {
+  try {
+    if (!isConnected) return [];
+
+    const { data, error } = await supabase
+      .from('applications')
+      .select('*')
+      .eq('user_id', userId)
+      .order('date', { ascending: false });
+
+    if (error?.message?.includes('Could not find the table')) {
+      console.log('💾 Applications table not found, returning empty list');
+      return [];
+    }
+
+    if (error) throw error;
+    return data || [];
+  } catch (err) {
+    console.error('Error fetching applications:', err.message);
+    return [];
+  }
+}
+
+async function saveApplication(application) {
+  try {
+    if (!isConnected) return null;
+
+    const { data, error } = await supabase
+      .from('applications')
+      .upsert({
+        id: application.id,
+        user_id: application.userId,
+        gig_id: application.gigId,
+        title: application.title,
+        date: application.date,
+        status: application.status || 'Pending',
+        status_updated: application.statusUpdated || new Date().toISOString(),
+        recruiter: application.recruiter || null,
+        has_new_message: application.hasNewMessage || false,
+        unread_count: application.unreadCount || 0,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    console.log('✅ Application saved to Supabase');
+    return data;
+  } catch (err) {
+    console.error('Error saving application:', err.message);
+    return null;
+  }
+}
+
 module.exports = {
   initializeSupabase,
   getSupabase,
@@ -268,4 +321,6 @@ module.exports = {
   addBadge,
   getUserGigs,
   saveGigProgress,
+  getApplications,
+  saveApplication,
 };

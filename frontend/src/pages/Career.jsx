@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { api } from '../services/lang'
-import { extractSkillsFromText } from '../services/skillTracker'
+import { detectSkillsFromText, recordActivity } from '../services/skillTracker'
+import { checkUsage, recordUsage } from '../services/usageLimit'
+import UpgradeModal from '../components/UpgradeModal'
 
 // ─── Translations ────────────────────────────────────────
 const t = {
@@ -10,8 +12,8 @@ const t = {
     interests: 'Your Interests & Passions', interestsph: 'e.g. building apps, writing stories, finance, helping people...',
     stream: 'Education Stream', workStyle: 'Preferred Work Style', futureGoal: 'Future Goal',
     btn: 'Predict My Career Path', thinking: 'AI is analyzing your profile...',
-    fallback: '⚠️ Showing sample recommendations because live AI response is unavailable.',
-    gemini: '✨ Powered by Gemini AI', mock: '🔧 Sample Results',
+    fallback: 'Showing sample recommendations because live AI response is unavailable.',
+    gemini: ' Powered by Gemini AI', mock: '🔧 Sample Results',
     whyFits: 'Why this fits you', skills_needed: 'Skills to Master',
     top: 'Top Match', match: 'AI Match', required: 'Skills and interests are required.',
   },
@@ -21,8 +23,8 @@ const t = {
     interests: 'आपकी रुचियां', interestsph: 'उदा. ऐप बनाना, लेखन, वित्त, लोगों की मदद...',
     stream: 'शिक्षा धारा', workStyle: 'कार्य शैली', futureGoal: 'भविष्य का लक्ष्य',
     btn: 'करियर पथ खोजें', thinking: 'AI आपकी प्रोफ़ाइल का विश्लेषण कर रहा है...',
-    fallback: '⚠️ लाइव AI अनुपलब्ध है। नमूना सुझाव दिखाए जा रहे हैं।',
-    gemini: '✨ Gemini AI द्वारा', mock: '🔧 नमूना परिणाम',
+    fallback: ' लाइव AI अनुपलब्ध है। नमूना सुझाव दिखाए जा रहे हैं।',
+    gemini: 'Gemini AI द्वारा', mock: '🔧 नमूना परिणाम',
     whyFits: 'यह आपके लिए क्यों उपयुक्त है', skills_needed: 'सीखने के कौशल',
     top: 'सर्वश्रेष्ठ मैच', match: 'AI मिलान', required: 'कौशल और रुचियां आवश्यक हैं।',
   },
@@ -32,8 +34,8 @@ const t = {
     interests: 'तुमच्या आवडी', interestsph: 'उदा. अॅप बनवणे, लेखन, वित्त...',
     stream: 'शिक्षण प्रवाह', workStyle: 'काम करण्याची पद्धत', futureGoal: 'भविष्यातील ध्येय',
     btn: 'करिअर मार्ग शोधा', thinking: 'AI तुमची प्रोफाइल तपासत आहे...',
-    fallback: '⚠️ लाइव AI अनुपलब्ध. नमुना सुचवण्या दाखवल्या जात आहेत.',
-    gemini: '✨ Gemini AI द्वारे', mock: '🔧 नमुना निकाल',
+    fallback: ' लाइव AI अनुपलब्ध. नमुना सुचवण्या दाखवल्या जात आहेत.',
+    gemini: ' Gemini AI द्वारे', mock: '🔧 नमुना निकाल',
     whyFits: 'हे तुमच्यासाठी का योग्य आहे', skills_needed: 'शिकायची कौशल्ये',
     top: 'सर्वोत्तम जुळणी', match: 'AI जुळणी', required: 'कौशल्ये आणि आवडी आवश्यक आहेत.',
   },
@@ -134,6 +136,8 @@ export default function Career({ lang }) {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
+  const [showUpgrade, setShowUpgrade] = useState(false)
+  const [usageInfo, setUsageInfo] = useState(null)
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
 
@@ -141,17 +145,16 @@ export default function Career({ lang }) {
     if (!form.currentSkills.trim() && !form.interests.trim()) {
       setError(txt.required); return
     }
+    // Check usage limit
+    const usage = checkUsage('career')
+    if (!usage.allowed) { setUsageInfo(usage); setShowUpgrade(true); return }
+
     setError(''); setLoading(true); setResult(null)
     try {
-      // Detect skills from user input
+      // Record skill activity from user's typed input
       const combinedInput = `${form.currentSkills} ${form.interests} ${form.educationStream} ${form.preferredWorkStyle}`;
-      const detectedSkillsMatches = extractSkillsFromText(combinedInput);
-      
-      // Convert skill matches to percentage increases (each match = +2%)
-      const detectedSkills = {};
-      Object.entries(detectedSkillsMatches).forEach(([skillName, matchCount]) => {
-        detectedSkills[skillName] = matchCount * 2;
-      });
+      const detectedSkills = detectSkillsFromText(combinedInput, 20);
+      recordActivity(combinedInput, 20, detectedSkills);
 
       const res = await fetch('/api/ai/career-predict', {
         method: 'POST',
@@ -168,8 +171,8 @@ export default function Career({ lang }) {
       const data = await res.json()
       if (data.success) {
         setResult(data)
-        // Award XP with detected skills
-        api.updateSkillsAndXP(20, 'Career Prediction', detectedSkills).catch(() => {})
+        recordUsage('career')
+        api.updateSkillsAndXP(20, 'Career Prediction', {}).catch(() => {})
       } else {
         setError(data.error || 'Something went wrong. Please try again.')
       }
@@ -182,6 +185,7 @@ export default function Career({ lang }) {
 
   return (
     <div className="section" id="career-page">
+      {showUpgrade && <UpgradeModal feature="career" usage={usageInfo} onClose={() => setShowUpgrade(false)} />}
       <div className="container">
         {/* Header */}
         <div className="page-header">

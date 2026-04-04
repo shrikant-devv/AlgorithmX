@@ -45,10 +45,13 @@ async function setupDatabase() {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     console.log('📊 Supabase Project:', SUPABASE_URL.split('//')[1].split('.')[0]);
     console.log('🔐 Connection:', '✅ Active');
-    console.log('📋 Tables:', '✅ Ready (will be created on first use)');
+    console.log('📋 Tables:', '⚠️ Not created automatically by this script');
+    console.log('');
+    console.log('To create the tables, open Supabase SQL Editor and run:');
+    console.log('  backend/sql/create-supabase-tables.sql');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
     
-    console.log('✅ You can now run: npm start\n');
+    console.log('✅ Then restart the backend with: npm start\n');
 
   } catch (err) {
     console.error('❌ Connection test failed:', err.message);

@@ -1,5 +1,8 @@
 import { useState, useRef } from 'react'
 import { api } from '../services/lang'
+import { recordActivity } from '../services/skillTracker'
+import { checkUsage, recordUsage } from '../services/usageLimit'
+import UpgradeModal from '../components/UpgradeModal'
 
 const modes = [
   { key: 'explain', label: 'Explain Simply', icon: '📖' },
@@ -14,6 +17,8 @@ export default function Learn({ lang }) {
   const [result, setResult] = useState('')
   const [error, setError] = useState('')
   const [fileName, setFileName] = useState('')
+  const [showUpgrade, setShowUpgrade] = useState(false)
+  const [usageInfo, setUsageInfo] = useState(null)
   const fileRef = useRef()
 
   const handleFile = (e) => {
@@ -37,11 +42,17 @@ export default function Learn({ lang }) {
 
   const handleAnalyze = async () => {
     if (!text.trim()) { setError('Please paste notes or upload a file!'); return }
+    const usage = checkUsage('learn')
+    if (!usage.allowed) { setUsageInfo(usage); setShowUpgrade(true); return }
     setError(''); setLoading(true); setResult('')
     try {
+      recordActivity(text.slice(0, 200), 30)
       const data = await api.explain(text, mode, lang)
-      if (data.success) { setResult(data.content); await api.updateXP(mode === 'quiz' ? 50 : 30, mode === 'quiz' ? 'Quiz Generated' : mode === 'explain' ? 'Notes Explained' : 'Summary Created') }
-      else setError('Something went wrong. Try again.')
+      if (data.success) {
+        setResult(data.content)
+        recordUsage('learn')
+        await api.updateXP(mode === 'quiz' ? 50 : 30, mode === 'quiz' ? 'Quiz Generated' : mode === 'explain' ? 'Notes Explained' : 'Summary Created')
+      } else setError('Something went wrong. Try again.')
     } catch { setError('Cannot connect to server. Make sure backend is running.') }
     finally { setLoading(false) }
   }
@@ -74,6 +85,7 @@ export default function Learn({ lang }) {
 
   return (
     <div className="section" id="learn-page">
+      {showUpgrade && <UpgradeModal feature="learn" usage={usageInfo} onClose={() => setShowUpgrade(false)} />}
       <div className="container">
         <div className="page-header">
           <span className="badge badge-warning mb-12">AI Learning</span>

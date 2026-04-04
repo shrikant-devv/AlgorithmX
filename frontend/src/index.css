@@ -30,6 +30,7 @@
   --shadow-hover: 0 4px 24px rgba(37, 99, 235, 0.12);
   --transition: all 0.2s ease;
   --font-main: 'Inter', 'Segoe UI', sans-serif;
+  --bg-card: #ffffff;
 }
 
 *,
@@ -287,6 +288,12 @@ select option,
   background: rgba(5, 150, 105, 0.1);
   color: var(--secondary);
   border: 1px solid rgba(5, 150, 105, 0.2);
+}
+
+.badge-secondary {
+  background: rgba(107, 114, 128, 0.1);
+  color: #6b7280;
+  border: 1px solid rgba(107, 114, 128, 0.2);
 }
 
 .badge-hot {
@@ -1126,43 +1133,92 @@ select option,
 }
 
 .xp-card {
-  padding: 28px;
+  padding: 28px 24px 24px;
   text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.xp-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.xp-level-ring {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 12px auto 14px;
+  box-shadow: 0 6px 24px rgba(37, 99, 235, 0.28);
+  position: relative;
+}
+
+.xp-level-ring::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px dashed rgba(37, 99, 235, 0.25);
+  animation: spinSlow 12s linear infinite;
+}
+
+@keyframes spinSlow {
+  to { transform: rotate(360deg); }
 }
 
 .xp-level {
-  font-size: 3.2rem;
+  font-size: 2.4rem;
   font-weight: 900;
-  margin-bottom: 4px;
+  color: #ffffff;
+  line-height: 1;
 }
 
 .xp-title {
-  font-size: 1rem;
-  color: var(--text-2);
-  margin-bottom: 20px;
+  font-size: 0.65rem;
+  color: rgba(255,255,255,0.85);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 2px;
 }
 
 .level-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 20px;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  padding: 6px 16px;
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.2);
   border-radius: 999px;
   font-weight: 700;
-  font-size: 0.88rem;
-  color: #ffffff;
-  margin-bottom: 20px;
+  font-size: 0.82rem;
+  color: var(--primary);
+  margin-bottom: 18px;
 }
 
 .streak-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
+  padding: 8px 18px;
+  background: rgba(234, 88, 12, 0.08);
+  border: 1px solid rgba(234, 88, 12, 0.2);
+  border-radius: 999px;
   color: var(--accent2);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 0.9rem;
 }
 
 .skills-list {
@@ -1367,7 +1423,8 @@ select option,
   font-size: 0.76rem;
 }
 
-/* ===== SECTION TITLES ===== */
+.p-24 { padding: 24px; }
+
 .section-label {
   font-size: 0.78rem;
   font-weight: 700;
